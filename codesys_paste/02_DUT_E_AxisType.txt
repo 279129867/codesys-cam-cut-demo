@@ -1,0 +1,7 @@
+(* DUT：轴类型枚举，名称 E_AxisType *)
+TYPE E_AxisType :
+(
+    AXIS_MASTER,
+    AXIS_SLAVE
+);
+END_TYPE

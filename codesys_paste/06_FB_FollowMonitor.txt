@@ -1,0 +1,34 @@
+(* FB 名称：FB_FollowMonitor，跟随误差监控功能块 *)
+FUNCTION_BLOCK FB_FollowMonitor
+
+VAR_INPUT
+    rSlaveActPos    : LREAL;
+    rSlaveCmdPos    : LREAL;
+    rMasterActPos   : LREAL;
+    rMasterCmdPos   : LREAL;
+    rFollowLimit    : LREAL;
+    rCamPosLimit    : LREAL;
+    bEnableMonitor  : BOOL;
+END_VAR
+
+VAR_OUTPUT
+    rFollowError    : LREAL;
+    rPositionDev    : LREAL;
+    bFollowAlarm    : BOOL;
+    bCamPosAlarm    : BOOL;
+END_VAR
+
+(* ---- 跟随误差：从轴实际跟随指令的偏差 ---- *)
+rFollowError := rSlaveActPos - rSlaveCmdPos;
+
+(* ---- 同步位置偏差：主从按速比折算后的偏差 ---- *)
+rPositionDev := rMasterActPos - rMasterCmdPos;
+
+(* ---- 阈值判断 ---- *)
+bFollowAlarm := bEnableMonitor
+                AND (ABS(rFollowError) > rFollowLimit);
+
+bCamPosAlarm := bEnableMonitor
+                AND (ABS(rPositionDev) > rCamPosLimit);
+
+END_FUNCTION_BLOCK

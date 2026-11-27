@@ -1,0 +1,64 @@
+(* GVL 名称：GVL_Main，全局变量表 *)
+VAR_GLOBAL
+
+    (* ---------------- 工艺参数（HMI 可写） ---------------- *)
+    bEnableSystem       : BOOL := FALSE;   (* 系统使能 *)
+    bStartCycle         : BOOL := FALSE;   (* 启动一个追剪循环 *)
+    bStopCycle          : BOOL := FALSE;   (* 停止循环 *)
+    bResetFault         : BOOL := FALSE;   (* 故障复位 *)
+
+    rMasterVelocity     : LREAL := 100.0;  (* 主轴速度 mm/s（仿真） *)
+    rCutLength          : LREAL := 200.0;  (* 裁切长度 mm（工艺设定） *)
+    rSyncRatio          : LREAL := 1.0;     (* 同步区速比：刀速/料速 *)
+
+    rMaxFollowError     : LREAL := 2.0;    (* 跟随误差报警阈值 mm *)
+    rMaxCamPosError     : LREAL := 3.0;    (* 凸轮位置偏差阈值 mm *)
+
+    (* ---------------- 轴状态 ---------------- *)
+    bMasterEnabled      : BOOL;
+    bSlaveEnabled       : BOOL;
+    bMasterHomeDone     : BOOL;
+    bSlaveHomeDone      : BOOL;
+
+    bMasterError        : BOOL;
+    bSlaveError         : BOOL;
+    bMasterErrorStop    : BOOL;
+    bSlaveErrorStop     : BOOL;
+
+    rMasterActPos       : LREAL;           (* 主轴实际位置 mm *)
+    rMasterActVel       : LREAL;           (* 主轴实际速度 mm/s *)
+    rSlaveActPos        : LREAL;            (* 从轴实际位置 mm *)
+    rSlaveActVel        : LREAL;            (* 从轴实际速度 mm/s *)
+
+    (* ---------------- 凸轮状态 ---------------- *)
+    bCamLoaded          : BOOL;             (* 凸轮表已加载 *)
+    bCamEngaged         : BOOL;             (* 凸轮已啮合 *)
+    bCamDisengaged      : BOOL;             (* 凸轮已脱开 *)
+    bCamSyncZone        : BOOL;             (* 当前处于同步区 *)
+
+    rCamMasterPos       : LREAL;            (* 当前凸轮主轴位置 *)
+    rCamSlaveCmdPos     : LREAL;            (* 凸轮表给出的从轴指令位置 *)
+
+    (* ---------------- 跟随误差监控 ---------------- *)
+    rFollowError        : LREAL;            (* 跟随误差 = 从轴实际 - 从轴指令 *)
+    rPositionDeviation  : LREAL;
+    bFollowErrorAlarm   : BOOL;  (* 跟随误差报警 *)
+
+    bCamPosAlarm        : BOOL;
+
+    (* ---------------- 状态机 ---------------- *)
+    eState              : E_States;
+    sStateText          : STRING;           (* HMI 状态文本 *)
+
+    (* ---------------- 内部命令脉冲 ---------------- *)
+    bCmdEnableMaster    : BOOL;
+    bCmdEnableSlave     : BOOL;
+    bCmdHomeMaster      : BOOL;
+    bCmdHomeSlave       : BOOL;
+    bCmdCamLoad         : BOOL;
+    bCmdCamEngage       : BOOL;
+    bCmdCamDisengage    : BOOL;
+    bCmdStopMaster      : BOOL;
+    bCmdStopSlave       : BOOL;
+
+END_VAR

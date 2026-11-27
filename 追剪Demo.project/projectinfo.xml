@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ProjectInfo>
+  <Name>追剪Demo</Name>
+  <Version>1.0.0.0</Version>
+  <CreatedWith>CODESYS V3.5</CreatedWith>
+  <Description>电子凸轮追剪仿真 Demo：ST 状态机、凸轮啮合/脱开、跟随误差监控</Description>
+  <TargetDevice>SoftMotion Virtual Device</TargetDevice>
+  <Note>本目录为工程骨架。若在本机 CODESYS 中直接打开报版本/设备库错误，请按 docs/项目说明.md 第 6 节新建工程并导入 src 下 ST 源码。</Note>
+</ProjectInfo>

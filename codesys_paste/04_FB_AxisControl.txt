@@ -1,0 +1,60 @@
+(* FB 名称：FB_AxisControl，轴基础控制功能块 *)
+FUNCTION_BLOCK FB_AxisControl
+
+VAR_INPUT
+    bEnableAxis     : BOOL;     (* 轴使能命令 *)
+    bHomeAxis       : BOOL;     (* 回零命令 *)
+    bResetFault     : BOOL;     (* 故障复位 *)
+    bStopAxis       : BOOL;     (* 停止轴 *)
+    eAxisType       : E_AxisType;
+END_VAR
+
+VAR_OUTPUT
+    bEnabled        : BOOL;
+    bHomeDone       : BOOL;
+    bError          : BOOL;
+    bErrorStop      : BOOL;
+    rActPos         : LREAL;
+    rActVel         : LREAL;
+END_VAR
+
+VAR
+    fbPower         : MC_Power;
+    fbHome          : MC_Home;
+    fbReset         : MC_Reset;
+    fbStop          : MC_Stop;
+    tmrHome         : TON;
+END_VAR
+
+(* ---- 故障复位 ---- *)
+fbReset(
+    Execute     := bResetFault
+);
+
+(* ---- 轴使能 ---- *)
+fbPower(
+    Enable      := bEnableAxis,
+    bRegulatorOn:= TRUE,
+    bDriveStart := TRUE
+);
+bEnabled := fbPower.Status;
+
+(* ---- 回零 ---- *)
+fbHome(
+    Execute     := bHomeAxis AND bEnabled,
+    Position    := 0.0
+);
+bHomeDone := fbHome.Done;
+
+(* ---- 停止 ---- *)
+fbStop(
+    Execute     := bStopAxis,
+    Deceleration:= 100.0,
+    Jerk        := 10.0
+);
+
+(* ---- 状态采集（仿真占位，实际从轴对象读取） ---- *)
+bError  := fbPower.Error OR fbHome.Error OR fbReset.Error;
+bErrorStop := fbStop.CommandAborted;
+
+END_FUNCTION_BLOCK

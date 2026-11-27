@@ -1,0 +1,16 @@
+FUNCTION_BLOCK FB_FollowMonitor
+VAR_INPUT
+    rSlaveActPos    : LREAL;        (* 从轴实际位置 mm *)
+    rSlaveCmdPos    : LREAL;        (* 从轴指令位置 mm *)
+    rMasterActPos   : LREAL;        (* 主轴实际位置 mm *)
+    rSyncRatio      : LREAL;        (* 同步速比 *)
+    rFollowLimit    : LREAL;        (* 跟随误差阈值 mm *)
+    rCamPosLimit    : LREAL;        (* 同步位置偏差阈值 mm *)
+    bEnableMonitor  : BOOL;         (* 监控使能 *)
+END_VAR
+VAR_OUTPUT
+    rFollowError    : LREAL;        (* 跟随误差 mm *)
+    rPositionDev    : LREAL;        (* 同步位置偏差 mm *)
+    bFollowAlarm    : BOOL;         (* 跟随误差超限 *)
+    bCamPosAlarm    : BOOL;         (* 同步位置偏差超限 *)
+END_VAR

@@ -1,0 +1,81 @@
+(*===================================================================
+  1. 凸轮表初始化（三段曲线：加速追料 / 同步裁切 / 减速返回）
+     主轴行程 0..280 mm，从轴 0..185 mm 再回到 0
+===================================================================*)
+IF NOT bInitDone THEN
+    aCamMaster[0] := 0.0;     aCamSlave[0] := 0.0;
+    aCamMaster[1] := 40.0;    aCamSlave[1] := 10.0;    (* 加速追料 *)
+    aCamMaster[2] := 80.0;    aCamSlave[2] := 55.0;    (* 追料段 *)
+    aCamMaster[3] := 120.0;   aCamSlave[3] := 120.0;   (* 同步区起点 *)
+    aCamMaster[4] := 160.0;   aCamSlave[4] := 160.0;   (* 同步区终点：1:1 *)
+    aCamMaster[5] := 200.0;   aCamSlave[5] := 185.0;   (* 减速段 *)
+    aCamMaster[6] := 280.0;   aCamSlave[6] := 0.0;     (* 返回啮合起点 *)
+    bInitDone := TRUE;
+END_IF
+
+(*===================================================================
+  2. 加载凸轮表
+===================================================================*)
+IF bLoadCam THEN
+    bLoaded := TRUE;
+END_IF
+
+(*===================================================================
+  3. 啮合 / 脱开（互锁：未加载不允许啮合）
+===================================================================*)
+IF bEngageCam AND bLoaded AND NOT bEngaged THEN
+    bEngaged    := TRUE;
+    bDisengaged := FALSE;
+END_IF
+
+IF bDisengageCam THEN
+    bEngaged    := FALSE;
+    bDisengaged := TRUE;
+END_IF
+
+(*===================================================================
+  4. 主轴相位：对循环长度取模，保证凸轮循环运行
+===================================================================*)
+IF rCycleLength > 0.0 THEN
+    (* 取整用类型转换实现：本安装的隐式库里没有 FLOOR *)
+    rMasterPhase := rMasterPos
+                    - DINT_TO_LREAL(LREAL_TO_DINT(rMasterPos / rCycleLength)) * rCycleLength;
+    (* 主轴为负时补一个循环长度，保证相位在 0..rCycleLength *)
+    IF rMasterPhase < 0.0 THEN
+        rMasterPhase := rMasterPhase + rCycleLength;
+    END_IF
+ELSE
+    rMasterPhase := rMasterPos;
+END_IF
+
+(*===================================================================
+  5. 查表：确定当前处于哪一段
+===================================================================*)
+iSegIndex := 0;
+FOR i := 0 TO nPoints - 2 DO
+    IF (rMasterPhase >= aCamMaster[i]) AND (rMasterPhase < aCamMaster[i + 1]) THEN
+        iSegIndex := i;
+    END_IF
+END_FOR
+
+(*===================================================================
+  6. 段内线性插值，得到从轴指令位置
+===================================================================*)
+rT := 0.0;
+IF (aCamMaster[iSegIndex + 1] - aCamMaster[iSegIndex]) > 0.0 THEN
+    rT := (rMasterPhase - aCamMaster[iSegIndex])
+          / (aCamMaster[iSegIndex + 1] - aCamMaster[iSegIndex]);
+END_IF
+
+rCmdSlavePos := aCamSlave[iSegIndex]
+                + rT * (aCamSlave[iSegIndex + 1] - aCamSlave[iSegIndex]);
+
+(*===================================================================
+  7. 同步区判断：第 3、4 段为主从 1:1 的同步裁切区
+===================================================================*)
+bInSyncZone := bEngaged AND (iSegIndex >= 3) AND (iSegIndex <= 4);
+
+(*===================================================================
+  8. 凸轮位置偏差：从轴实际位置 - 凸轮指令位置
+===================================================================*)
+rCamError := ABS(rSlavePos - rCmdSlavePos);

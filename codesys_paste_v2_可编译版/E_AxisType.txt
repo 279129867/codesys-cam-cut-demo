@@ -1,0 +1,6 @@
+TYPE E_AxisType :
+(
+    AXIS_MASTER,        (* 主轴：物料输送轴 *)
+    AXIS_SLAVE          (* 从轴：切刀轴 *)
+);
+END_TYPE

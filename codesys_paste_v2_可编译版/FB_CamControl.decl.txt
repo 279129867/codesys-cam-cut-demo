@@ -1,0 +1,28 @@
+FUNCTION_BLOCK FB_CamControl
+VAR_INPUT
+    bLoadCam        : BOOL;         (* 加载凸轮表 *)
+    bEngageCam      : BOOL;         (* 啮合凸轮 *)
+    bDisengageCam   : BOOL;         (* 脱开凸轮 *)
+    rMasterPos      : LREAL;        (* 当前主轴位置 mm *)
+    rSlavePos       : LREAL;        (* 当前从轴位置 mm *)
+    rSyncRatio      : LREAL;        (* 同步区速比 *)
+    rCycleLength    : LREAL;        (* 凸轮循环长度 mm *)
+END_VAR
+VAR_OUTPUT
+    bLoaded         : BOOL;         (* 凸轮表已加载 *)
+    bEngaged        : BOOL;         (* 已啮合 *)
+    bDisengaged     : BOOL;         (* 已脱开 *)
+    bInSyncZone     : BOOL;         (* 处于同步区 *)
+    rCmdSlavePos    : LREAL;        (* 凸轮给出的从轴指令位置 mm *)
+    rCamError       : LREAL;        (* 凸轮位置偏差 mm *)
+    rMasterPhase    : LREAL;        (* 主轴相位 0..rCycleLength *)
+    iSegIndex       : INT;          (* 当前凸轮段号 *)
+END_VAR
+VAR
+    aCamMaster      : ARRAY[0..6] OF LREAL;   (* 凸轮表：主轴位置 *)
+    aCamSlave       : ARRAY[0..6] OF LREAL;   (* 凸轮表：从轴位置 *)
+    nPoints         : INT := 7;               (* 表点数 *)
+    i               : INT;                    (* 循环变量 *)
+    rT              : LREAL;                  (* 段内归一化插值系数 0..1 *)
+    bInitDone       : BOOL;                   (* 表初始化标志 *)
+END_VAR

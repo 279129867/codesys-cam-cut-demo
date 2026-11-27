@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application Name="追剪Demo_App">
+  <Task Name="Cyclic" Interval="2ms" Priority="1">
+    <ProgramCall POU="PLC_PRG" />
+  </Task>
+  <POUs>
+    <GVL Name="GVL_Main" Source="GVL\GVL_Main.st" />
+    <FB Name="FB_AxisControl" Source="POU\FB_AxisControl.st" />
+    <FB Name="FB_CamControl" Source="POU\FB_CamControl.st" />
+    <FB Name="FB_FollowMonitor" Source="POU\FB_FollowMonitor.st" />
+    <PRG Name="PLC_PRG" Source="POU\PLC_PRG.st" />
+  </POUs>
+</Application>

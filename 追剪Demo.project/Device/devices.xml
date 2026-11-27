@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Devices>
+  <Device Name="MasterAxis" Type="SM_Axis" Virtual="true">
+    <AxisType>Virtual</AxisType>
+    <Comment>主轴：模拟物料输送轴</Comment>
+    <Units>mm</Units>
+  </Device>
+  <Device Name="SlaveAxis" Type="SM_Axis" Virtual="true">
+    <AxisType>Virtual</AxisType>
+    <Comment>从轴：模拟切刀轴</Comment>
+    <Units>mm</Units>
+  </Device>
+  <Device Name="CamTable1" Type="SM_CamTable">
+    <Comment>三段式追剪凸轮：加速追料 / 同步裁切 / 减速返回</Comment>
+    <SourceTable>..\..\docs\凸轮表说明.csv</SourceTable>
+  </Device>
+</Devices>

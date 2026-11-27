@@ -1,0 +1,15 @@
+(* DUT：状态机枚举，名称 E_States *)
+TYPE E_States :
+(
+    ST_INIT,            (* 初始化 *)
+    ST_WAIT_READY,      (* 等待轴使能、回零完成 *)
+    ST_LOAD_CAM,        (* 加载凸轮表 *)
+    ST_ALIGN,           (* 从轴对齐到啮合起点 *)
+    ST_ENGAGE,          (* 凸轮啮合 *)
+    ST_SYNC_CUT,        (* 同步裁切区 *)
+    ST_DISENGAGE,       (* 脱开凸轮 *)
+    ST_RETURN,          (* 切刀返回起点 *)
+    ST_CYCLE_DONE,      (* 单循环完成 *)
+    ST_FAULT            (* 故障 *)
+);
+END_TYPE

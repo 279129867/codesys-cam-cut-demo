@@ -1,0 +1,24 @@
+FUNCTION_BLOCK FB_AxisControl
+VAR_INPUT
+    bEnableAxis     : BOOL;         (* 轴使能命令 *)
+    bHomeAxis       : BOOL;         (* 回零命令 *)
+    bResetFault     : BOOL;         (* 故障复位 *)
+    bStopAxis       : BOOL;         (* 停止轴 *)
+    rCmdVel         : LREAL;        (* 速度给定 mm/s *)
+    rCycleTime      : LREAL;        (* 任务周期 s *)
+    eAxisType       : E_AxisType;   (* 轴类型：决定软限位 *)
+END_VAR
+VAR_OUTPUT
+    bEnabled        : BOOL;         (* 已使能 *)
+    bHomeDone       : BOOL;         (* 回零完成 *)
+    bError          : BOOL;         (* 轴故障 *)
+    bErrorStop      : BOOL;         (* 停止中 *)
+    rActPos         : LREAL;        (* 实际位置 mm *)
+    rActVel         : LREAL;        (* 实际速度 mm/s *)
+END_VAR
+VAR
+    tmrHome         : TON;          (* 回零延时 *)
+    rPos            : LREAL;        (* 位置积分器 *)
+    bFault          : BOOL;         (* 内部故障锁存 *)
+    rPosLimit       : LREAL;        (* 软限位 mm *)
+END_VAR

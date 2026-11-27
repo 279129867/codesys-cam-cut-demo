@@ -1,0 +1,14 @@
+PROGRAM PLC_PRG
+VAR
+    fbMaster        : FB_AxisControl;   (* 主轴控制 *)
+    fbSlave         : FB_AxisControl;   (* 从轴控制 *)
+    fbCam           : FB_CamControl;    (* 电子凸轮 *)
+    fbMonitor       : FB_FollowMonitor; (* 跟随误差监控 *)
+
+    tmrStep         : TON;              (* 同步裁切节拍 *)
+    rStepTime       : TIME := T#200MS;  (* 裁切停留时间（需小于同步区通过时间） *)
+    bCycleDone      : BOOL;             (* 单循环完成 *)
+
+    rCycleTime      : LREAL := 0.002;   (* 任务周期 2ms *)
+    rSlaveCmdVel    : LREAL;            (* 从轴速度给定 *)
+END_VAR

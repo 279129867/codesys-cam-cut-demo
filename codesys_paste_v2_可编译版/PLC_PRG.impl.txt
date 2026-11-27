@@ -1,0 +1,237 @@
+(*===================================================================
+  0. 从轴速度给定（按上一周期的啮合状态决定）
+     啮合后做位置跟随：速度 = 位置误差 x 增益（仿真用比例跟随，
+     实际工程由伺服驱动器内部位置环完成）
+===================================================================*)
+IF bCamEngaged AND NOT bStopCycle THEN
+    rSlaveCmdVel := (rCamSlaveCmdPos - rSlaveActPos) * 200.0;
+    (* 限幅，避免起步瞬间速度过大 *)
+    IF rSlaveCmdVel > (2.0 * rMasterVelocity) THEN
+        rSlaveCmdVel := 2.0 * rMasterVelocity;
+    ELSIF rSlaveCmdVel < (-2.0 * rMasterVelocity) THEN
+        rSlaveCmdVel := -2.0 * rMasterVelocity;
+    END_IF
+ELSIF eState = E_States.ST_RETURN THEN
+    rSlaveCmdVel := -rMasterVelocity * 0.5;
+ELSE
+    rSlaveCmdVel := 0.0;
+END_IF
+
+(*===================================================================
+  1. 主轴：使能 / 回零 / 速度给定
+===================================================================*)
+fbMaster(
+    bEnableAxis := bEnableSystem,
+    bHomeAxis   := NOT bMasterHomeDone,
+    bResetFault := bResetFault,
+    bStopAxis   := bStopCycle,
+    rCmdVel     := rMasterVelocity,
+    rCycleTime  := rCycleTime,
+    eAxisType   := E_AxisType.AXIS_MASTER
+);
+bMasterEnabled   := fbMaster.bEnabled;
+bMasterHomeDone  := fbMaster.bHomeDone;
+bMasterError     := fbMaster.bError;
+bMasterErrorStop := fbMaster.bErrorStop;
+rMasterActPos    := fbMaster.rActPos;
+rMasterActVel    := fbMaster.rActVel;
+
+(*===================================================================
+  2. 从轴：速度由凸轮啮合状态给定
+===================================================================*)
+fbSlave(
+    bEnableAxis := bEnableSystem,
+    bHomeAxis   := NOT bSlaveHomeDone,
+    bResetFault := bResetFault,
+    bStopAxis   := bStopCycle,
+    rCmdVel     := rSlaveCmdVel,
+    rCycleTime  := rCycleTime,
+    eAxisType   := E_AxisType.AXIS_SLAVE
+);
+bSlaveEnabled   := fbSlave.bEnabled;
+bSlaveHomeDone  := fbSlave.bHomeDone;
+bSlaveError     := fbSlave.bError;
+bSlaveErrorStop := fbSlave.bErrorStop;
+rSlaveActPos    := fbSlave.rActPos;
+rSlaveActVel    := fbSlave.rActVel;
+
+(*===================================================================
+  3. 电子凸轮：加载 / 啮合 / 脱开 / 相位插值
+===================================================================*)
+fbCam(
+    bLoadCam      := bCmdCamLoad,
+    bEngageCam    := bCmdCamEngage,
+    bDisengageCam := bCmdCamDisengage,
+    rMasterPos    := rMasterActPos,
+    rSlavePos     := rSlaveActPos,
+    rSyncRatio    := rSyncRatio,
+    rCycleLength  := rCamCycleLength
+);
+bCamLoaded      := fbCam.bLoaded;
+bCamEngaged     := fbCam.bEngaged;
+bCamDisengaged  := fbCam.bDisengaged;
+bCamSyncZone    := fbCam.bInSyncZone;
+rCamMasterPos   := fbCam.rMasterPhase;
+rCamSlaveCmdPos := fbCam.rCmdSlavePos;
+
+(*===================================================================
+  4. 跟随误差监控
+===================================================================*)
+fbMonitor(
+    rSlaveActPos   := rSlaveActPos,
+    rSlaveCmdPos   := rCamSlaveCmdPos,
+    rMasterActPos  := rMasterActPos,
+    rSyncRatio     := rSyncRatio,
+    rFollowLimit   := rMaxFollowError,
+    rCamPosLimit   := rMaxCamPosError,
+    bEnableMonitor := bEnableSystem AND bCamEngaged AND bCamSyncZone
+);
+rFollowError       := fbMonitor.rFollowError;
+rPositionDeviation := fbMonitor.rPositionDev;
+bFollowErrorAlarm  := fbMonitor.bFollowAlarm;
+bCamPosAlarm       := fbMonitor.bCamPosAlarm;
+
+(*===================================================================
+  5. 同步裁切节拍定时器（单次调用，避免重复调用同一实例）
+===================================================================*)
+tmrStep(IN := (eState = E_States.ST_SYNC_CUT) AND bCamSyncZone,
+        PT := rStepTime);
+
+(*===================================================================
+  6. 主状态机
+===================================================================*)
+CASE eState OF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_INIT:
+        sStateText       := 'INIT';
+        bCycleDone       := FALSE;
+        bCmdCamLoad      := FALSE;
+        bCmdCamEngage    := FALSE;
+        bCmdCamDisengage := FALSE;
+
+        IF bEnableSystem THEN
+            eState := E_States.ST_WAIT_READY;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_WAIT_READY:
+        sStateText := 'WAIT_READY';
+
+        (* 等待两轴使能且回零完成 *)
+        IF bMasterEnabled AND bSlaveEnabled
+           AND bMasterHomeDone AND bSlaveHomeDone THEN
+            eState := E_States.ST_LOAD_CAM;
+        END_IF
+
+        IF bMasterError OR bSlaveError THEN
+            eState := E_States.ST_FAULT;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_LOAD_CAM:
+        sStateText  := 'LOAD_CAM';
+        bCmdCamLoad := TRUE;
+
+        IF bCamLoaded THEN
+            bCmdCamLoad := FALSE;
+            eState      := E_States.ST_ALIGN;
+        END_IF
+
+        IF bMasterError OR bSlaveError THEN
+            eState := E_States.ST_FAULT;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_ALIGN:
+        sStateText := 'ALIGN';
+
+        (* 从轴回到啮合起点附近才开始啮合 *)
+        IF ABS(rSlaveActPos) <= rMaxCamPosError THEN
+            eState := E_States.ST_ENGAGE;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_ENGAGE:
+        sStateText    := 'ENGAGE';
+        bCmdCamEngage := TRUE;
+
+        IF bCamEngaged THEN
+            eState := E_States.ST_SYNC_CUT;
+        END_IF
+
+        IF bMasterError OR bSlaveError THEN
+            eState := E_States.ST_FAULT;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_SYNC_CUT:
+        sStateText := 'SYNC_CUT';
+
+        (* 在同步区停留一个节拍，模拟一次裁切 *)
+        IF tmrStep.Q THEN
+            eState := E_States.ST_DISENGAGE;
+        END_IF
+
+        IF bFollowErrorAlarm OR bCamPosAlarm OR bMasterError OR bSlaveError THEN
+            eState := E_States.ST_FAULT;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_DISENGAGE:
+        sStateText       := 'DISENGAGE';
+        bCmdCamEngage    := FALSE;
+        bCmdCamDisengage := TRUE;
+
+        IF bCamDisengaged THEN
+            bCmdCamDisengage := FALSE;
+            eState           := E_States.ST_RETURN;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_RETURN:
+        sStateText := 'RETURN';
+
+        (* 切刀退回啮合起点，准备下一循环 *)
+        IF ABS(rSlaveActPos) <= rMaxCamPosError THEN
+            eState := E_States.ST_CYCLE_DONE;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_CYCLE_DONE:
+        sStateText := 'CYCLE_DONE';
+        bCycleDone := TRUE;
+
+        IF bStartCycle THEN
+            bCycleDone := FALSE;
+            eState     := E_States.ST_LOAD_CAM;
+        ELSIF bStopCycle THEN
+            eState := E_States.ST_INIT;
+        END_IF
+
+    (* ---------------------------------------------------------- *)
+    E_States.ST_FAULT:
+        sStateText       := 'FAULT';
+        bCmdCamEngage    := FALSE;
+        bCmdCamDisengage := TRUE;
+
+        (* 故障未复位前停留在 FAULT *)
+        IF bResetFault
+           AND NOT bMasterError
+           AND NOT bSlaveError
+           AND NOT bFollowErrorAlarm
+           AND NOT bCamPosAlarm THEN
+            eState := E_States.ST_WAIT_READY;
+        END_IF
+
+END_CASE
+
+(*===================================================================
+  7. 命令回写（实际工程中可由 HMI 直接置位，这里与系统状态同步）
+===================================================================*)
+bCmdEnableMaster := bEnableSystem;
+bCmdEnableSlave  := bEnableSystem;
+bCmdHomeMaster   := NOT bMasterHomeDone;
+bCmdHomeSlave    := NOT bSlaveHomeDone;
+bCmdStopMaster   := bStopCycle;
+bCmdStopSlave    := bStopCycle;
